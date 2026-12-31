@@ -1,0 +1,71 @@
+{
+  "name": "SOC-LAB - Repeated Windows Logon Failures",
+  "type": "monitor",
+  "monitor_type": "bucket_level_monitor",
+  "enabled": true,
+  "schedule": {
+    "period": { "unit": "MINUTES", "interval": 1 }
+  },
+  "inputs": [
+    {
+      "search": {
+        "indices": ["wazuh-findings-v5-*"],
+        "query": {
+          "size": 0,
+          "query": {
+            "bool": {
+              "filter": [
+                {
+                  "range": {
+                    "@timestamp": {
+                      "from": "{{period_end}}||-10m",
+                      "to": "{{period_end}}",
+                      "include_lower": true,
+                      "include_upper": true,
+                      "format": "epoch_millis",
+                      "boost": 1
+                    }
+                  }
+                },
+                {
+                  "term": {
+                    "event.code": { "value": "4625", "boost": 1 }
+                  }
+                }
+              ],
+              "adjust_pure_negative": true,
+              "boost": 1
+            }
+          },
+          "aggregations": {
+            "composite_agg": {
+              "composite": {
+                "size": 10,
+                "sources": [
+                  { "source_ip": { "terms": { "field": "source.ip", "missing_bucket": false, "order": "asc" } } },
+                  { "agent_name": { "terms": { "field": "wazuh.agent.name", "missing_bucket": false, "order": "asc" } } },
+                  { "target_user": { "terms": { "field": "user.target.name", "missing_bucket": false, "order": "asc" } } }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "bucket_level_trigger": {
+        "name": "5 or more Windows logon failures in 10 minutes",
+        "severity": "2",
+        "condition": {
+          "buckets_path": { "count_var": "_count" },
+          "parent_bucket_path": "composite_agg",
+          "script": { "source": "params.count_var >= 5", "lang": "painless" },
+          "gap_policy": "skip"
+        },
+        "actions": []
+      }
+    }
+  ]
+}
