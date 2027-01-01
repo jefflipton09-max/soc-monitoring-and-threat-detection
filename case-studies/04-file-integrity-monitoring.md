@@ -48,8 +48,12 @@ The test file grew from 22 to 44 bytes. The SHA-256 value changed after the modi
 
 *All three stages of the file lifecycle were detected.*
 
+![Expanded modification finding showing file name, size and PowerShell process](../Screenshots/04-whodata-process.png)
+
+*Who-data evidence identifies powershell.exe (PID 8264) for the 44-byte modified file. The cropped view omits the operator account and SID.*
+
 ## Security Interpretation
 
-FIM makes changes to monitored files visible and supports investigations into unauthorized modification, tampering, and deletion. Hash comparisons establish that content changed, while who-data information helps establish how a change occurred. A finding alone does not establish malicious intent: all three operations in this test were expected.
+FIM makes changes to monitored files visible and supports investigations into unauthorized modification, tampering, and deletion. Hash comparisons establish that content changed, while who-data information helps establish how a change occurred. The PowerShell process context and known filename match the expected test activity. On a real host I would check whether a comparable change was approved, who initiated it, and whether it affected sensitive files.
 
 Monitor high-value paths and tune expected-change noise rather than alerting indiscriminately on every file.

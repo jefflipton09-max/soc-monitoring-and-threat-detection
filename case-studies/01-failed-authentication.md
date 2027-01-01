@@ -22,7 +22,8 @@ event.code: "4625" and user.target.name: "SOC-LAB-TEST"
 | Target username | SOC-LAB-TEST |
 | Outcome | Authentication failure |
 | Logon type | 2 — interactive |
-| Source | Local loopback |
+| Source | ::1 — IPv6 loopback |
+| Substatus | 0xC0000064 — username does not exist |
 | Wazuh finding | Logon failed - SOC-LAB-TEST |
 | Finding severity | Low |
 
@@ -32,8 +33,14 @@ event.code: "4625" and user.target.name: "SOC-LAB-TEST"
 
 *Wazuh finding for the controlled authentication failure.*
 
+![Native Windows Event 4625 showing logon type 2, target user, failure substatus, and loopback address](../Screenshots/01-native-logon-detail.png)
+
+*Native Windows evidence. The initiating account name and SID have been masked; the test target and event context remain visible.*
+
 ## Security Interpretation
 
-A 4625 event establishes that a sign-in attempt failed. It does not establish successful access, compromise, or brute force on its own. Repeated failures involving the same username, host, or source are useful signals for additional investigation. Wazuh associates authentication-related findings with techniques such as [T1110 — Brute Force](https://attack.mitre.org/techniques/T1110/) and [T1078 — Valid Accounts](https://attack.mitre.org/techniques/T1078/), but in this case the activity was intentional and local.
+The interactive logon type, loopback source, and unknown-username substatus point to a local rejected request against a nonexistent account. That context matters more than the rule title. I would look for repeated failures or a subsequent successful logon before escalating an unexplained event.
+
+Wazuh maps this finding to [T1110 — Brute Force](https://attack.mitre.org/techniques/T1110/) and [T1078 — Valid Accounts](https://attack.mitre.org/techniques/T1078/). T1110 is relevant to repeated guessing patterns, but I would not assign T1078 to this specific event: the target was nonexistent, and the authentication failed.
 
 This investigation established the event type later used in the [custom correlation monitor](07-logon-correlation.md).

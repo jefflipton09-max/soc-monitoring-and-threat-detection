@@ -8,7 +8,28 @@ I deployed a Wazuh server on Ubuntu and enrolled a Windows 10 endpoint. I genera
 
 The purpose was to understand the complete defensive monitoring workflow: generating evidence, locating it, interpreting it in context, tuning detection logic, and validating the result.
 
-**Project status:** Lab implementation and testing completed; final VM snapshots created.
+**Project status:** Lab implementation completed; original VM snapshots preserved and detection boundary retested.
+
+## Featured Result — Detection Engineering
+
+I built a per-bucket monitor that evaluates Windows failed-logon findings every minute. It alerts when at least five findings share the same source IP, endpoint, and target username within ten minutes.
+
+| Controlled test | Matching findings | Observed result |
+| --- | ---: | --- |
+| Original negative test | 3 | No active alert |
+| Boundary negative test | 4 | No active alert |
+| Boundary positive test | 5 | One active alert, severity 2 |
+| Original positive test | 7 | One active alert, severity 2 |
+
+![Active alert generated at the five-failure boundary](Screenshots/07-boundary-five-alert.png)
+
+*The monitor triggered at 11:13 PM EST on December 31, 2026. [Full monitor view](Screenshots/07-boundary-five-monitor.webp).*
+
+![Extraction query confirms five failures for the same target user, endpoint, and loopback source](Screenshots/07-boundary-five-bucket.png)
+
+*The read-only query preview independently confirms five matching findings for SOC-LAB-CORR-FIVE, SOC-WIN10, and source ::1. The monitor's alert row did not display the bucket itself.*
+
+**[View detection design and validation](case-studies/07-logon-correlation.md) · [Read the SOC triage report](case-studies/triage-report.md) · [Inspect the monitor JSON](detection/repeated-windows-logon-failures.json)**
 
 ## Objectives
 
@@ -42,9 +63,7 @@ Both VMs share an isolated VirtualBox internal network. The Ubuntu server also h
 
 See [Lab Architecture and Deployment](architecture/README.md) for the topology, VM configuration, and validation process.
 
-![Wazuh agent summary showing the connected Windows endpoint](Screenshots/00-agent-active.webp)
-
-*Figure 1. Wazuh agent 001 is active and reporting from SOC-WIN10.*
+The [agent enrollment and server health evidence](architecture/README.md#supporting-evidence) is included in the architecture document. Windows 10 Education 22H2 was retained as an isolated lab endpoint; its standard support ended October 14, 2025. See the [vulnerability assessment](case-studies/06-vulnerability-configuration.md) for the implications.
 
 ## Methodology
 
@@ -65,22 +84,9 @@ See [Lab Architecture and Deployment](architecture/README.md) for the topology, 
 | [04 — File integrity monitoring](case-studies/04-file-integrity-monitoring.md) | Monitor a file's lifecycle | Creation, modification, and deletion findings; hash change verified |
 | [05 — Account and group monitoring](case-studies/05-account-monitoring.md) | Track local identity and privilege changes | Four findings covering the temporary account lifecycle |
 | [06 — Vulnerability and configuration assessment](case-studies/06-vulnerability-configuration.md) | Identify exposure and verify remediation | 3,644 reported vulnerability records; two CIS checks changed to passed |
-| [07 — Custom correlation detection](case-studies/07-logon-correlation.md) | Identify repeated logon failures | Three findings produced no alert; seven matching findings produced one active severity-2 alert |
+| [07 — Custom correlation detection](case-studies/07-logon-correlation.md) | Identify repeated logon failures | Four findings produced no alert; five matching findings produced one active severity-2 alert |
 
 ## Key Findings
-
-### Detection and correlation
-
-Individual logon failures appeared as low-severity findings. A custom monitor correlated those findings by source IP, endpoint, and target username, evaluating a rolling ten-minute window every minute. When the matching count reached five, the monitor generated a higher-priority alert.
-
-| Validation | Matching findings | Observed monitor result |
-| --- | ---: | --- |
-| Below threshold | 3 | 0 active alerts |
-| Above threshold | 7 | 1 active alert, severity 2 |
-
-![Custom correlation monitor showing one active alert](Screenshots/07-active-alert.webp)
-
-*Figure 2. The custom monitor triggered during the controlled positive test.*
 
 ### Vulnerability assessment and endpoint hardening
 
@@ -95,7 +101,7 @@ I also configured a Windows interactive logon notice and verified that both asso
 | Not applicable | 5 | 5 |
 | Score | 28.162% | 28.64% |
 
-The score improved by approximately 0.478 percentage points. This was a limited hardening exercise, not a complete CIS implementation or a patching exercise.
+The score improved by approximately 0.478 percentage points. The account lockout threshold and duration checks remained failed; see the [remediation discussion](case-studies/06-vulnerability-configuration.md#remaining-account-lockout-controls). No vulnerabilities were patched during this limited hardening exercise.
 
 ## Troubleshooting and Validation
 
@@ -118,7 +124,7 @@ The lab uses one controlled Windows endpoint and simulated, benign activity. No 
 
 The exported [custom monitor definition](detection/repeated-windows-logon-failures.json) is included as a reference with instance-specific metadata removed. The original monitor was tested in the lab; importing this edited reference was not separately tested.
 
-All screenshots are selected from the lab sessions. Screens containing unnecessary personal identifiers, credentials, or enrollment information are excluded.
+Screenshots come from the lab sessions. Selected images are cropped to highlight evidence, and personal identifiers are excluded or masked. Full views are linked where useful. No screenshots have been synthetically reconstructed.
 
 ## References
 
@@ -127,3 +133,5 @@ All screenshots are selected from the lab sessions. Screens containing unnecessa
 - [OpenSearch Alerting triggers](https://docs.opensearch.org/latest/observing-your-data/alerting/triggers/)
 - [Microsoft Windows security auditing](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/advanced-security-audit-policy-settings)
 - [MITRE ATT&CK](https://attack.mitre.org/)
+- [Microsoft Windows 10 Enterprise and Education lifecycle](https://learn.microsoft.com/en-us/lifecycle/products/windows-10-enterprise-and-education)
+- [Microsoft Windows 10 release information and ESU](https://learn.microsoft.com/en-us/windows/release-health/release-information)

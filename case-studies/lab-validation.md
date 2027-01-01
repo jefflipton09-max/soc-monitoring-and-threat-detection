@@ -45,6 +45,12 @@ Agent 001 was active and connected before shutdown.
 
 Both VMs were shut down cleanly and new final snapshots were created after testing. The snapshots preserve the operational lab configuration for future demonstrations and further investigation.
 
+## Follow-up detection validation
+
+At the start of the follow-up session, I confirmed the services were running and checked both systems' clocks. I kept the original monitor configuration and validated the exact four/five-failure boundary. The original VM snapshots were retained. No Windows updates, additional security policy changes, or monitor modifications were introduced during the retest.
+
+The initial seven-event positive test showed roughly a minute of difference between the first/last native-event timestamps and the corresponding first/last finding timestamps. This is an observed timestamp difference, not a measured ingestion latency: prior clock discrepancies and batch processing could contribute, and the individual records were not joined by ID to calculate per-event latency.
+
 ## Key Takeaways
 
 Timestamp health is an operational dependency for SIEM correlation. Before assuming missing events indicate a collection problem, confirm system clocks, search time windows, agent connectivity, native log generation, and data arrival. The Wazuh findings and successful correlation test provide end-to-end evidence for the tested workflow.

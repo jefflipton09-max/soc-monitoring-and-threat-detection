@@ -39,10 +39,14 @@ event.code: "4688" and process.command_line: *SOC-LAB-PROCESS-TEST*
 
 ![Two matching raw process creation events](../Screenshots/02-process-creation.webp)
 
-*The unique command-line marker is visible in the Windows events.*
+*The query returned two raw records matching the unique command-line marker.*
+
+![Expanded Windows process event showing command line and parent process](../Screenshots/02-process-detail.png)
+
+*Expanded original event from Discover: the command line contains the marker, and powershell.exe is the parent. The cropped view omits personal account fields.*
 
 ## Security Interpretation
 
-Process trees and command lines help analysts distinguish expected use from suspicious interpreter behavior. The records verified collection of process telemetry, not detection of an attack. This exercise used built-in Windows auditing rather than Sysmon.
+Process trees and command lines help analysts distinguish expected use from suspicious interpreter behavior. The parent/child relationship establishes that PowerShell launched cmd.exe for the expected echo command. In a real investigation I would compare the command line and process ancestry against the host’s normal behavior. This exercise used built-in Windows auditing rather than Sysmon, and the matching documents are raw telemetry.
 
 Command-line logging can also expose sensitive arguments; production access to telemetry should be appropriately restricted.
