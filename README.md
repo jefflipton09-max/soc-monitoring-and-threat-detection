@@ -2,11 +2,7 @@
 
 ## Project Overview
 
-This project demonstrates how a security operations center (SOC) analyst can collect endpoint telemetry, investigate security findings, assess system exposure, and develop a threshold-based detection using a self-contained virtual lab.
-
-I deployed a Wazuh server on Ubuntu and enrolled a Windows 10 endpoint. I generated controlled Windows security events, investigated their corresponding telemetry in Wazuh, assessed vulnerabilities and baseline configurations, and validated a custom monitor against both below-threshold and above-threshold activity.
-
-The purpose was to understand the complete defensive monitoring workflow: generating evidence, locating it, interpreting it in context, tuning detection logic, and validating the result.
+I deployed Wazuh on Ubuntu, enrolled a Windows 10 endpoint, and investigated controlled security events in an isolated virtual lab. I also assessed endpoint exposure and developed a custom threshold-based detection, validating it with native Windows records and Wazuh findings.
 
 **Project status:** Lab implementation completed; original VM snapshots preserved and detection boundary retested.
 
@@ -21,13 +17,9 @@ I built a per-bucket monitor that evaluates Windows failed-logon findings every 
 | Boundary positive test | 5 | One active alert, severity 2 |
 | Original positive test | 7 | One active alert, severity 2 |
 
-![Active alert generated at the five-failure boundary](Screenshots/07-boundary-five-alert.png)
+![Monitor showing the active severity-2 alert at the five-failure boundary](Screenshots/07-boundary-five-monitor.webp)
 
-*The monitor triggered at 11:13 PM EST on December 31, 2026. [Full monitor view](Screenshots/07-boundary-five-monitor.webp).*
-
-![Extraction query confirms five failures for the same target user, endpoint, and loopback source](Screenshots/07-boundary-five-bucket.png)
-
-*The read-only query preview independently confirms five matching findings for SOC-LAB-CORR-FIVE, SOC-WIN10, and source ::1. The monitor's alert row did not display the bucket itself.*
+*The monitor shows one active severity-2 alert with a start time of 11:13 PM EST on December 31, 2026. [Focused alert row](Screenshots/07-boundary-five-alert.png).*
 
 **[View detection design and validation](case-studies/07-logon-correlation.md) · [Read the SOC triage report](case-studies/triage-report.md) · [Inspect the monitor JSON](detection/repeated-windows-logon-failures.json)**
 
@@ -63,7 +55,7 @@ Both VMs share an isolated VirtualBox internal network. The Ubuntu server also h
 
 See [Lab Architecture and Deployment](architecture/README.md) for the topology, VM configuration, and validation process.
 
-The [agent enrollment and server health evidence](architecture/README.md#supporting-evidence) is included in the architecture document. Windows 10 Education 22H2 was retained as an isolated lab endpoint; its standard support ended October 14, 2025. See the [vulnerability assessment](case-studies/06-vulnerability-configuration.md) for the implications.
+The [agent enrollment and server health evidence](architecture/README.md#supporting-evidence) is included in the architecture document. See the [vulnerability assessment](case-studies/06-vulnerability-configuration.md) for the endpoint’s Windows 10 end-of-support implications.
 
 ## Methodology
 
@@ -107,7 +99,7 @@ The score improved by approximately 0.478 percentage points. The account lockout
 
 Reliable timestamp alignment was essential to the investigations. The Windows guest clock lagged behind the server and caused recent findings to fall outside the dashboard's selected time window. I investigated the guest time source, installed VirtualBox Guest Additions, and rechecked UTC time and event visibility.
 
-See [Lab Validation and Troubleshooting](case-studies/lab-validation.md) for the issue, corrective actions, and final cleanup.
+A follow-up record-level investigation found that some Wazuh `@timestamp` values preceded the original Windows event time, even though a later clock comparison showed alignment. I used Windows record IDs and original event timestamps to establish the chronology rather than interpreting these differences as ingestion delay. See [Lab Validation and Troubleshooting](case-studies/lab-validation.md#record-level-timestamp-investigation) for the evidence and operational implications.
 
 ## Key Takeaways
 
@@ -124,7 +116,7 @@ The lab uses one controlled Windows endpoint and simulated, benign activity. No 
 
 The exported [custom monitor definition](detection/repeated-windows-logon-failures.json) is included as a reference with instance-specific metadata removed. The original monitor was tested in the lab; importing this edited reference was not separately tested.
 
-Screenshots come from the lab sessions. Selected images are cropped to highlight evidence, and personal identifiers are excluded or masked. Full views are linked where useful. No screenshots have been synthetically reconstructed.
+Screenshots come from the lab sessions. Selected images are cropped to highlight evidence, and personal identifiers are excluded or masked. Full views are linked where useful.
 
 ## References
 

@@ -45,7 +45,7 @@ No default gateway was configured on the internal adapters. The Windows endpoint
 
 ![Server health and root filesystem utilization](../Screenshots/00-server-health.png)
 
-*Final server validation: manager, indexer, and dashboard active; root filesystem 22% utilized.*
+*Post-investigation server health check, January 1, 2027 at 04:53:17 UTC (December 31, 2026 at 11:53:17 PM EST): manager, indexer, and dashboard active; 73 GB available and root filesystem 23% utilized.*
 
 ## Security Considerations
 

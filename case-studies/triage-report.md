@@ -2,8 +2,8 @@
 
 **Scenario:** Controlled local authentication simulation  
 **Investigation date:** December 31, 2026 (EST)  
-**Disposition:** True positive for the intended detection condition — authorized lab activity  
-**Incident escalation:** Not required for this controlled test
+**Disposition:** Benign true positive — authorized lab simulation  
+**Incident escalation:** Not required
 
 ## Alert Summary
 
@@ -18,38 +18,38 @@
 | Source | ::1 — IPv6 loopback |
 | Matching findings | 5 |
 
-The monitor displayed one active alert. The target and source are corroborated by the unchanged query preview, rather than a bucket field shown directly on the alert row.
+[Full monitor evidence](../Screenshots/07-boundary-five-monitor.webp) · [Extraction query bucket](../Screenshots/07-boundary-five-bucket.png)
 
-![Alert started at 11:13 PM EST](../Screenshots/07-boundary-five-alert.png)
+The monitor displayed one active alert. The target and source are corroborated by the monitor's own extraction query rerun in preview, not by a bucket field on the alert row.
 
-## Investigation Timeline
+## Investigation
 
-| Time (EST) | Evidence and action |
-| --- | --- |
-| 11:11:05–11:11:17 PM | Five rejected local RunAs requests; verified Windows Security event 4625 record IDs 66431, 66440, 66443, 66452 and 66455. |
-| 11:11:08–11:11:18 PM | Five matching low-severity Wazuh findings for the test target. Findings timestamps cluster; the individual native records were not joined to measure ingestion latency. |
-| 11:13 PM | Custom monitor generated one active severity-2 alert. |
-| ~11:18 PM | Read-only extraction query returned exactly five documents in one bucket for the expected source, agent and target. |
-| ~11:22 PM | Searched raw Wazuh events for successful logons for the same target over the last 24 hours; no results returned. |
+- Matched five native Windows Security event 4625 records (IDs 66431, 66440, 66443, 66452 and 66455) to the five raw Wazuh events and corroborated the finding count. Windows recorded the events from 11:11:05 to 11:11:17 PM EST.
+- Confirmed failed authentication evidence, a nonexistent test target, and local loopback source. The lab's deliberately repeated RunAs failures account for the observed behavior.
+- Investigated inconsistent timestamps using the original Windows XML and record IDs. Two expanded findings matched the corresponding raw event timestamps, including one timestamp preceding the original Windows event. I used the original Windows event time for chronology. See the [record-level analysis](lab-validation.md#record-level-timestamp-investigation) for the comparison and its limitations.
 
-### Checked for successful authentication
+### Successful authentication checks
 
-I investigated potential follow-on access by opening Discover, selecting the `wazuh-events-v5*` data view and searching the previous 24 hours:
+In Discover, I used the raw events data view (`wazuh-events-v5*`), with a rolling last-24-hours time range for each search.
 
-```
-event.code: "4624" and user.target.name: "SOC-LAB-CORR-FIVE"
-```
+| DQL query | Result | Evidence |
+| --- | ---: | --- |
+| `event.code: "4624" and user.target.name: "SOC-LAB-CORR-FIVE"` | 0 | [Target search](../Screenshots/07-no-successful-logon.webp) |
+| `event.code: "4624"` | 82 | [Positive control](../Screenshots/07-success-control-all.png) |
+| `event.code: "4624" and wazuh.agent.name: "SOC-WIN10"` | 82 | [Endpoint control](../Screenshots/07-success-control-host.png) |
+| `event.code: "4624" and wazuh.agent.name: "SOC-WIN10" and source.ip: "::1"` | 0 | [Source search](../Screenshots/07-success-control-loopback.webp) |
+| `event.code: "4624" and user.target.name: "SYSTEM" and wazuh.agent.name: "SOC-WIN10"` | 74 | [Known-account positive control](../Screenshots/07-success-control-system.png) |
 
-![No successful logon results for the test target in the raw events data view](../Screenshots/07-no-successful-logon.webp)
+The zero-result target search was expected because the test account did not exist. I ran positive controls to verify that successful-logon records were collected and that filtering by endpoint and target username returned data. The counts were captured at different times, so the rolling windows are not identical.
 
-The query returned no matches. This is evidence limited to the selected data view, field mappings, collected records, and time window; it is not proof that all authentication telemetry is complete.
+I inspected one successful event: record 69184, created at 11:48:38 PM EST. The original XML identifies SYSTEM (NT AUTHORITY) and logon type 5; the normalized outcome is success and reason is Service. This is consistent with routine service authentication, not an interactive success for the test user. Its source address is absent in the original event (`IpAddress` is `-`). The source-filtered search therefore only excludes records explicitly matching `::1`, not all local successful logons.
 
-## Triage Verdict
+[Expanded service logon evidence](../Screenshots/07-success-service-logon.png)
 
-The evidence supports the expected local, denied authentication activity. The target was deliberately nonexistent, the source was loopback, and the native event count matched the five findings. The correlation monitor correctly escalated the grouped failures. No successful authentication was observed in the searched telemetry.
+## Verdict and Escalation
 
-I would close the lab alert as an authorized simulation rather than a security incident. In a real SOC, an unexplained pattern would merit checking the account's existence and privilege, other affected users and hosts, source reputation and exposure, available authentication and process telemetry, any subsequent successful logon, and the approved activity record. Evidence of unauthorized access, a privileged target, or broader activity would raise the urgency for escalation.
+**Benign true positive.** The threshold fired for the intended five denied logons, with native records, findings and the query bucket supporting the alert. The known local test activity accounts for the failures. I would close the lab alert without incident escalation.
 
-The source-local grouping is useful for this pattern but is not a comprehensive brute-force or password-spray detection. The separate [account lockout assessment](06-vulnerability-configuration.md#remaining-account-lockout-controls) documents an unresolved preventive control.
+For an unexplained production alert, I would investigate the user's existence and privilege, source exposure, related hosts and accounts, approved activity, and subsequent successful authentication. A privileged target, evidence of unauthorized access, or broader activity would increase escalation urgency. The [detection design](07-logon-correlation.md#detection-limitations) and [account lockout assessment](06-vulnerability-configuration.md#remaining-account-lockout-controls) document the remaining detection and preventive-control limitations.
 
 [Return to the detection validation](07-logon-correlation.md) · [Return to project overview](../README.md)

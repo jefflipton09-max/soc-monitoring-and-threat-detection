@@ -80,9 +80,9 @@ Each scenario used its own nonexistent test username, preventing failures for on
 
 *Four Wazuh findings for SOC-LAB-CORR-FOUR. [Full search](../Screenshots/07-boundary-four-findings.webp).*
 
-![Monitor shows zero active alerts](../Screenshots/07-boundary-four-status.png)
+![Full monitor showing zero active alerts and history ending at 11:10 PM](../Screenshots/07-boundary-four-monitor.webp)
 
-*At approximately 11:10 PM, after all four findings arrived and the monitor had time to run, the monitor showed zero active alerts. [Full monitor view](../Screenshots/07-boundary-four-monitor.webp).*
+*The monitor shows zero active alerts; its displayed history ends at 11:10 PM EST on December 31, after all four findings arrived. [Focused monitor overview](../Screenshots/07-boundary-four-status.png).*
 
 ### Exact boundary: five findings
 
@@ -96,13 +96,13 @@ Each scenario used its own nonexistent test username, preventing failures for on
 
 ![Active correlation alert at the five-failure boundary](../Screenshots/07-boundary-five-alert.png)
 
-*The monitor showed one active severity-2 alert starting at 11:13 PM EST. [Full monitor view](../Screenshots/07-boundary-five-monitor.webp).*
+*The alert row shows a start time of 11:13 PM EST, Active state and severity 2. The [full monitor view](../Screenshots/07-boundary-five-monitor.webp) identifies the monitor and shows one active alert.*
 
 ![Extraction query response showing count 5 and the target, endpoint and source keys](../Screenshots/07-boundary-five-bucket.png)
 
 *At approximately 11:18 PM, I ran the unchanged extraction query in preview. It returned one five-document bucket: SOC-LAB-CORR-FIVE, SOC-WIN10, and ::1. [Full query response](../Screenshots/07-boundary-five-query.webp). No monitor changes were saved.*
 
-This query preview corroborates the alert's timing and the expected triggering bucket; the alert row itself did not expose bucket keys in the interface. See the [triage report](triage-report.md) for the subsequent successful-logon search and disposition.
+This rerun of the monitor’s own extraction query corroborates the expected triggering bucket; the alert row itself did not expose bucket keys in the interface. See the [triage report](triage-report.md) for the subsequent successful-logon search and disposition.
 
 ### Original validation
 
@@ -112,7 +112,7 @@ This query preview corroborates the alert's timing and the expected triggering b
 | Monitor result | [0 active alerts](../Screenshots/07-no-active-alert.webp) | [1 active severity-2 alert](../Screenshots/07-active-alert.webp) |
 | Native Windows record IDs | — | [7 distinct records](../Screenshots/07-windows-record-ids.png) |
 
-The original seven native events were recorded between 11:42:46 and 11:43:15 AM EST. The corresponding finding timestamps ranged from about 11:43:43 to 11:44:14 AM, and the alert started at 11:45 AM. The first-to-first and last-to-last differences were roughly 58–59 seconds. Clock synchronization had previously been an issue, and these time ranges were not matched individually by record ID, so I treat these as observed timestamp differences rather than proven ingestion latency.
+The original seven native events were recorded between 11:42:46 and 11:43:15 AM EST, and the alert began at 11:45 AM. The [record-level timestamp investigation](lab-validation.md#record-level-timestamp-investigation) explains why Wazuh document timestamps cannot be used to calculate ingestion latency from these screenshots.
 
 ## Security Interpretation
 
@@ -125,5 +125,5 @@ A password spray attempts authentication across multiple usernames. This monitor
 - This is a single-endpoint controlled lab, not a production-tuned detection.
 - The monitor counts finding documents rather than deduplicated native event IDs. Counts matched distinct native records in the five- and seven-event positive tests; that does not guarantee deduplication in other cases.
 - Grouping on an exact source, agent, and target combination can miss distributed attempts, password sprays, or documents with missing aggregation fields.
-- Timely ingestion and aligned clocks are necessary for reliable rolling windows.
+- The tested monitor uses `@timestamp`. The [record-level timestamp investigation](lab-validation.md#record-level-timestamp-investigation) identifies a possible rolling-window accuracy issue near the 10-minute boundary.
 - Account lockout remained a separate unremediated control; no automatic blocking, notification, or active response was configured.
